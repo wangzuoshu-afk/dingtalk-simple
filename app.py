@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-钉钉AI助手 - 极简版
+钉钉AI助手 - 极简版（支持Token验证）
 使用通义千问qwen-plus模型
 """
 
@@ -20,6 +20,7 @@ app = Flask(__name__)
 QWEN_API_KEY = os.environ.get('QWEN_API_KEY', '')
 DINGTALK_APP_KEY = os.environ.get('DINGTALK_APP_KEY', '')
 DINGTALK_APP_SECRET = os.environ.get('DINGTALK_APP_SECRET', '')
+DINGTALK_TOKEN = os.environ.get('DINGTALK_TOKEN', '')
 
 
 def verify_signature(timestamp, sign):
@@ -108,6 +109,12 @@ def health():
 def webhook():
     """处理钉钉机器人消息"""
     try:
+        # 验证Token
+        token = request.args.get('token', '')
+        if DINGTALK_TOKEN and token != DINGTALK_TOKEN:
+            print(f"Token验证失败: 收到={token}, 期望={DINGTALK_TOKEN}")
+            return jsonify({"error": "Invalid token"}), 403
+        
         # 获取请求数据
         data = request.json
         
@@ -176,6 +183,10 @@ def index():
             <li>@机器人 然后输入你的问题</li>
             <li>机器人会自动回复</li>
         </ol>
+        <hr>
+        <h2>配置说明</h2>
+        <p><strong>POST地址</strong>: https://你的域名/webhook?token=你的token</p>
+        <p><strong>Token</strong>: 在Railway环境变量中设置的DINGTALK_TOKEN</p>
     </body>
     </html>
     """, 200
